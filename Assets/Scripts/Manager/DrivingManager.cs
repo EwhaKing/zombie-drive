@@ -1,206 +1,430 @@
-using UnityEngine;
 
-// 주행 화면 전체 상태 관리 (타이머, 체력, 내린 횟수, 랜덤 목적지 이동)
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
 public class DrivingManager : MonoBehaviour
 {
     public static DrivingManager Instance;
-    private string currentSelectedScene = ""; // 팝업 생성 시점에 미리 뽑아둘 목적지
 
-    [Header("날짜 설정")]
-    public int currentDay = 1; 
+    [Header("날짜")]
+    public int currentDay = 1;
 
-    [Header("타이머 설정")]
-    public float popupInterval = 5f; 
-    private float timer; 
+    [Header("파밍 알림")]
+    public float popupInterval = 300f;
+    private float timer = 0f;
 
-    [Header("체력 설정")]
-    public int maxHp = 100; 
-    public int currentHp = 100; 
-    public int hpCostPerFarm = 20; 
+    public bool isPopupActive = false;
 
-    [Header("파밍 진행도")]
-    public int farmedCountToday = 0; 
-    public const int REQUIRED_FARM_COUNT = 3; 
+    [Header("체력")]
+    public int maxHp = 100;
+    public int currentHp = 100;
+    public int hpCostPerFarm = 20;
 
-    [Header("내리기 시 이동 가능한 장소")]
+    [Header("파밍 횟수")]
+    public int farmedCountToday = 0;
+    public const int REQUIRED_FARM_COUNT = 3;
+
+    [Header("이동 가능한 장소")]
     [SerializeField]
     private string[] destinationScenes =
     {
         "StoreGame",
         "ChargingMinigame",
         "RepairShop"
-    }; 
+    };
 
-    public bool isPopupActive = false; 
+    private string currentSelectedScene = "";
 
-    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
+    [Header("좀비 위험도")]
+    [Range(0, 100)]
+    public int zombieAttackChance = 10;
+
+    [Header("파밍 장소까지 거리")]
+    public float nextFarmingDistanceKM = 1f;
+
+    private int currentFarmingCost = 20;
+
+    [Header("날짜 변경")]
+    public float dayChangeDelay = 300f;
+
+    private float dayChangeTimer = 0f;
+    private bool waitingForNextDay = false;
+
+    private bool farmingStarted = false;
+
+    // =====================================
+    // GameManager 생성
+    // =====================================
+
+    [RuntimeInitializeOnLoadMethod(
+        RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void EnsureExists()
     {
-        if (Instance == null)
+        if (Instance != null)
+            return;
+
+        GameObject prefab =
+            Resources.Load<GameObject>("GameManager");
+
+        if (prefab != null)
         {
-            GameObject prefab = Resources.Load<GameObject>("GameManager"); 
-            if (prefab != null)
-            {
-                Instantiate(prefab); 
-            }
-            else
-            {
-                Debug.LogError("GameManager 프리팹을 Resources 폴더에서 찾을 수 없습니다."); 
-            }
+            Instantiate(prefab);
+        }
+        else
+        {
+            Debug.LogError(
+                "[DrivingManager] GameManager 프리팹 없음"
+            );
         }
     }
 
     private void Awake()
     {
-        if (Instance == null)
+        if (Instance != null && Instance != this)
         {
-            Instance = this; 
-            transform.SetParent(null); 
-            DontDestroyOnLoad(gameObject); 
-        }
-        else if (Instance != this)
-        {
-            Destroy(this); 
+            Destroy(this);
             return;
         }
+
+        Instance = this;
+
+        transform.SetParent(null);
+        DontDestroyOnLoad(gameObject);
     }
+
+    // =====================================
+    // 주행 타이머
+    // =====================================
 
     private void Update()
     {
-        if (isPopupActive) return; 
+        if (SceneManager.GetActiveScene().name != "DrivingScene")
+            return;
 
-        timer += Time.deltaTime; 
-
-        if (timer >= popupInterval) 
+        // 세 번째 파밍 이후 날짜 변경 대기
+        if (waitingForNextDay)
         {
-            timer = 0f; 
-            ShowNavigationPopup(); 
+            dayChangeTimer += Time.deltaTime;
+
+            if (dayChangeTimer >= dayChangeDelay)
+            {
+                EndDay();
+            }
+
+            return;
+        }
+
+        if (isPopupActive)
+            return;
+
+        if (GPSManager.Instance != null &&
+            !GPSManager.Instance.CanDrive)
+            return;
+
+        if (popupInterval <= 0f)
+            return;
+
+        timer += Time.deltaTime;
+
+        if (timer >= popupInterval)
+        {
+            timer = 0f;
+            ShowNavigationPopup();
         }
     }
 
-    // 일정 시간이 지나면 랜덤 장소를 확정하고 네비게이션 팝업 표시
+    // =====================================
+    // 파밍 위험도
+    // =====================================
+
+    private void GenerateFarmingRisk()
+    {
+        int riskLevel = Random.Range(0, 3);
+
+        switch (riskLevel)
+        {
+            case 0:
+                zombieAttackChance =
+                    Random.Range(10, 31);
+
+                currentFarmingCost = 10;
+                break;
+
+            case 1:
+                zombieAttackChance =
+                    Random.Range(40, 61);
+
+                currentFarmingCost = 20;
+                break;
+
+            case 2:
+                zombieAttackChance =
+                    Random.Range(70, 91);
+
+                currentFarmingCost = 30;
+                break;
+        }
+
+        hpCostPerFarm = currentFarmingCost;
+    }
+
+    // =====================================
+    // Warning 팝업
+    // =====================================
+
     private void ShowNavigationPopup()
     {
         if (WarningUI.Instance == null)
         {
-            Debug.LogWarning("WarningUI를 찾을 수 없습니다."); 
+            Debug.LogWarning("[GPS] WarningUI 없음");
             return;
         }
 
-        if (destinationScenes == null || destinationScenes.Length == 0)
+        if (destinationScenes == null ||
+            destinationScenes.Length == 0)
         {
-            Debug.LogError("이동 가능한 씬이 등록되어 있지 않습니다."); 
+            Debug.LogError("[GPS] 목적지 씬 없음");
             return;
         }
 
-        // 1. 팝업이 뜨는 순간 랜덤 목적지 하나를 선정
-        int randomIndex = Random.Range(0, destinationScenes.Length); 
-        currentSelectedScene = destinationScenes[randomIndex]; 
+        int randomIndex =
+            Random.Range(0, destinationScenes.Length);
 
-        isPopupActive = true; 
+        currentSelectedScene =
+            destinationScenes[randomIndex];
 
-        // 2. UI 팝업에 체력 소모량과 뽑힌 장소명을 전달
-        WarningUI.Instance.Show(hpCostPerFarm, currentSelectedScene); 
+        GenerateFarmingRisk();
+
+        // 실제 GPS에서 다음 장소 거리 가져오기
+        if (GPSManager.Instance != null)
+        {
+            nextFarmingDistanceKM =
+                GPSManager.Instance.GetNextStopDistance();
+        }
+
+        // 팝업이 표시되면 차량 정지
+        isPopupActive = true;
+
+        WarningUI.Instance.Show(
+            currentFarmingCost,
+            currentSelectedScene,
+            nextFarmingDistanceKM,
+            zombieAttackChance
+        );
+
+        Debug.Log(
+            "[GPS WARNING] 장소: " +
+            currentSelectedScene +
+            " / 남은 거리: " +
+            nextFarmingDistanceKM.ToString("F2") +
+            "km / 습격 확률: " +
+            zombieAttackChance +
+            "% / 체력: " +
+            currentFarmingCost
+        );
     }
 
-    // 내리지 않기 선택 시
+    // =====================================
+    // 내리지 않기
+    // =====================================
+
     public void OnStayInCar()
     {
-        isPopupActive = false; 
-        timer = 0f; 
-        Debug.Log("차에서 내리지 않았습니다."); 
+        isPopupActive = false;
+        currentSelectedScene = "";
+        timer = 0f;
+
+        ResetGPSStop();
+
+        Debug.Log("[GPS] 주행 계속");
     }
 
-    // 내리기 선택 시 확정된 장소로 이동
+    // =====================================
+    // 내리기
+    // =====================================
+
     public void StartFarming(int cost)
     {
+        if (farmingStarted)
+            return;
+
         if (currentHp < cost)
         {
-            Debug.LogWarning("체력이 부족합니다."); 
+            Debug.LogWarning("체력이 부족합니다.");
             return;
         }
-
-        currentHp -= cost; 
-        isPopupActive = true; 
 
         if (string.IsNullOrEmpty(currentSelectedScene))
         {
-            Debug.LogError("목적지가 설정되지 않았습니다."); 
-            isPopupActive = false; 
+            Debug.LogError("목적지가 없습니다.");
             return;
         }
 
-        Debug.Log("확정된 목적지로 이동 : " + currentSelectedScene); 
+        if (SceneController.Instance == null)
+        {
+            Debug.LogError("SceneController가 없습니다.");
+            return;
+        }
 
-        if (SceneController.Instance != null)
+        if (!Application.CanStreamedLevelBeLoaded(
+            currentSelectedScene))
         {
-            SceneController.Instance.LoadScene(currentSelectedScene); 
+            Debug.LogError(
+                "씬을 불러올 수 없습니다: " +
+                currentSelectedScene
+            );
+            return;
         }
-        else
-        {
-            Debug.LogError("SceneController가 씬에 존재하지 않습니다!"); 
-        }
+
+        currentHp = Mathf.Clamp(
+            currentHp - cost,
+            0,
+            maxHp
+        );
+
+        farmingStarted = true;
+        isPopupActive = true;
+
+        SceneController.Instance.LoadScene(
+            currentSelectedScene
+        );
     }
 
-    // 미니게임/상점 등의 씬에서 돌아올 때 호출
+    // =====================================
+    // 파밍 복귀
+    // =====================================
+
     public void ReturnFromDestination()
     {
         if (SceneController.Instance == null)
         {
-            Debug.LogError("SceneController를 찾을 수 없습니다."); 
+            Debug.LogError("SceneController가 없습니다.");
             return;
         }
 
-        SceneController.Instance.LoadScene("DrivingScene"); 
-        OnReturnedToDrivingScene(); 
+        if (farmingStarted)
+        {
+            farmingStarted = false;
+            OnReturnedToDrivingScene();
+        }
+
+        SceneController.Instance.LoadScene(
+            "DrivingScene"
+        );
     }
 
     public void ReturnFromFarming()
     {
-        ReturnFromDestination(); 
+        ReturnFromDestination();
     }
-
-
-
-    private void SyncGPSToUI()
-    {
-        // 씬 내에 있는 GPSUIController를 찾아 currentDay 값 업데이트
-        GPSUIController gpsUI = FindFirstObjectByType<GPSUIController>();
-        if (gpsUI != null)
-        {
-            gpsUI.currentDay = this.currentDay;
-        }
-    }
-
-
 
     private void OnReturnedToDrivingScene()
     {
-        farmedCountToday++; 
-        timer = 0f; 
+        farmedCountToday++;
 
-        Debug.Log($"DrivingScene 복귀 / 오늘 내린 횟수 : {farmedCountToday} / {REQUIRED_FARM_COUNT}"); 
+        timer = 0f;
+        isPopupActive = false;
+        currentSelectedScene = "";
 
-        SyncGPSToUI();
+        Debug.Log(
+            "[FARMING] 오늘 파밍: " +
+            farmedCountToday + "/" +
+            REQUIRED_FARM_COUNT
+        );
+
+        // 다음 파밍 장소까지 거리 재설정
+        ResetGPSStop();
 
         if (farmedCountToday >= REQUIRED_FARM_COUNT)
         {
-            EndDay(); 
+            waitingForNextDay = true;
+            dayChangeTimer = 0f;
+
+            Debug.Log("[DAY] 다음 날 전환 대기");
         }
-        else
-        {
-            isPopupActive = false; 
-        }
+
+        SyncGPSToUI();
+        RefreshEnvironment();
     }
+
+    // =====================================
+    // 다음 날
+    // =====================================
+
 
     private void EndDay()
     {
-        currentDay++; 
-        farmedCountToday = 0; 
-        timer = 0f; 
-        isPopupActive = false; 
+        currentDay++;
 
-        Debug.Log("다음 날 시작! Day " + currentDay); 
+        farmedCountToday = 0;
+        timer = 0f;
+        dayChangeTimer = 0f;
+
+        waitingForNextDay = false;
+        isPopupActive = false;
+
+        Debug.Log("[DAY] DAY " + currentDay);
+
         SyncGPSToUI();
+        RefreshEnvironment();
+
+        if (GPSManager.Instance != null &&
+            GPSManager.Instance.CanDrive)
+        {
+            // 다음 날 첫 알림은 1km 앞에서 시작
+            GPSManager.Instance.nextStopDistanceKM =
+                Mathf.Min(
+                    GPSManager.Instance.warningDistanceKM,
+                    GPSManager.Instance.remainingDistanceKM
+                );
+
+            ShowNavigationPopup();
+        }
+    }
+
+    // =====================================
+    // GPS 다음 장소 초기화
+    // =====================================
+
+    private void ResetGPSStop()
+    {
+        if (GPSManager.Instance != null)
+        {
+            GPSManager.Instance.ResetNextStopDistance(
+                popupInterval
+            );
+
+            nextFarmingDistanceKM =
+                GPSManager.Instance.GetNextStopDistance();
+        }
+    }
+
+    // =====================================
+    // GPS UI 갱신
+    // =====================================
+
+    private void SyncGPSToUI()
+    {
+        GPSUIController gpsUI =
+            FindFirstObjectByType<GPSUIController>();
+
+        if (gpsUI != null)
+        {
+            gpsUI.currentDay = currentDay;
+            gpsUI.UpdateGPSUI();
+        }
+    }
+
+    // =====================================
+    // 낮 / 저녁 배경
+    // =====================================
+
+    private void RefreshEnvironment()
+    {
+        if (DrivingEnvironmentController.Instance != null)
+        {
+            DrivingEnvironmentController.Instance
+                .RefreshEnvironment();
+        }
     }
 }

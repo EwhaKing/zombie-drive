@@ -65,6 +65,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DrivingManager
   currentDay: 1
   popupInterval: 5
+  isPopupActive: 0
   maxHp: 100
   currentHp: 100
   hpCostPerFarm: 20
@@ -73,7 +74,9 @@ MonoBehaviour:
   - StoreGame
   - ChargingMinigame
   - RepairShop
-  isPopupActive: 0
+  zombieAttackChance: 10
+  nextFarmingDistanceKM: 1
+  dayChangeDelay: 0
 --- !u!114 &479842848014489382
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -98,16 +101,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: eeafe85cd4e3503438ead4a75f924659, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ScreenOrientationSetter
-  orientationSettings:
-  - sceneName: DrivingScene
-    orientation: 1
-  - sceneName: StoreGame
-    orientation: 3
-  - sceneName: ChargingMinigame
-    orientation: 3
-  - sceneName: RepairShop
-    orientation: 3
-  defaultOrientation: 1
+  portraitScenes:
+  - DrivingScene
+  landscapeScenes:
+  - ChargingMinigame
+  - RepairShop
+  - StoreGame
+  - ZombieAttackScene
+  showDebugLog: 1
 --- !u!114 &3907171586118991197
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -150,6 +151,8 @@ MonoBehaviour:
   speedKmPerHour: 50
   distancePerDay: 33.3
   isDriving: 1
+  nextStopDistanceKM: 0
+  warningDistanceKM: 1
 --- !u!114 &8879277014724451656
 MonoBehaviour:
   m_ObjectHideFlags: 0

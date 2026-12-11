@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
@@ -6,12 +7,17 @@ public class WarningUI : MonoBehaviour
 {
     public static WarningUI Instance;
 
-    [Header("연결할 오브젝트")]
-    public GameObject popupPanel;        // PopPanel 오브젝트 자체
-    public Button getOffButton;          // "내리기" 버튼
-    public Button stayButton;            // "내리지 않기" 버튼
-    public TextMeshProUGUI warningText;   // "체력이 부족합니다" 표시용 텍스트
-    public TextMeshProUGUI locationText;  // [추가] "약 1km 앞에 OOO가 있습니다" 표기용 텍스트
+    [Header("기존 UI 연결")]
+    public GameObject popupPanel;
+    public Button getOffButton;
+    public Button stayButton;
+    public TextMeshProUGUI warningText;
+    public TextMeshProUGUI locationText;
+
+    [Header("추가 정보 UI")]
+    public TextMeshProUGUI distanceText;
+    public TextMeshProUGUI attackChanceText;
+    public TextMeshProUGUI hpCostText;
 
     private int currentCost;
 
@@ -23,77 +29,105 @@ public class WarningUI : MonoBehaviour
     private void Start()
     {
         if (popupPanel != null)
-        {
-            popupPanel.SetActive(false); // 시작 시 팝업 비활성화
-        }
+            popupPanel.SetActive(false);
 
-        // 버튼 이벤트 연결
-        if (getOffButton != null) getOffButton.onClick.AddListener(OnClickGetOff);
-        if (stayButton != null) stayButton.onClick.AddListener(OnClickStay);
+        if (getOffButton != null)
+            getOffButton.onClick.AddListener(OnClickGetOff);
+
+        if (stayButton != null)
+            stayButton.onClick.AddListener(OnClickStay);
     }
 
-    // DrivingManager에서 미리 정해진 장소와 함께 호출
+    // 기존 호출 코드와 호환
     public void Show(int cost, string sceneName)
     {
-        currentCost = cost;
-        
-        if (warningText != null) warningText.text = ""; // 경고 문구 초기화
-
-        // 씬 영문명을 한글 장소명으로 변환하여 UI 적용
-        string displayLocationName = GetDisplayLocationName(sceneName);
-        if (locationText != null)
-        {
-            locationText.text = $"약 --km 앞에 \n<b>[{displayLocationName}]</b>가(이) 있습니다.";
-        }
-
-        if (popupPanel != null) popupPanel.SetActive(true); // 팝업 활성화
+        Show(cost, sceneName, 1f, 0);
     }
 
-    // 씬 이름을 유저에게 보여줄 한글 장소명으로 변환
+    // 거리와 습격 확률 포함
+    public void Show(
+        int cost,
+        string sceneName,
+        float distanceKM,
+        int attackChance)
+    {
+        currentCost = cost;
+
+        if (warningText != null)
+            warningText.text = "";
+
+        string locationName =
+            GetDisplayLocationName(sceneName);
+
+        if (locationText != null)
+        {
+            locationText.text =
+                $"약 {distanceKM:F1}km 앞에 " +
+                $"{locationName}이(가) 있습니다.";
+        }
+
+        if (distanceText != null)
+            distanceText.text = $"{distanceKM:F1} km";
+
+        if (attackChanceText != null)
+            attackChanceText.text = $"{attackChance}%";
+
+        if (hpCostText != null)
+            hpCostText.text = $"{cost}";
+
+        if (popupPanel != null)
+            popupPanel.SetActive(true);
+    }
+
     private string GetDisplayLocationName(string sceneName)
     {
         switch (sceneName)
         {
             case "StoreGame":
                 return "편의점";
+
             case "ChargingMinigame":
                 return "충전소";
+
             case "RepairShop":
                 return "정비소";
+
             default:
                 return "알 수 없는 장소";
         }
     }
 
-    // "내리지 않기" 클릭 시
     private void OnClickStay()
     {
-        if (popupPanel != null) popupPanel.SetActive(false);
-        if (DrivingManager.Instance != null) DrivingManager.Instance.OnStayInCar();
+        if (popupPanel != null)
+            popupPanel.SetActive(false);
+
+        if (DrivingManager.Instance != null)
+            DrivingManager.Instance.OnStayInCar();
     }
 
-    // "내리기" 클릭 시
     private void OnClickGetOff()
     {
-        if (DrivingManager.Instance != null)
+        if (DrivingManager.Instance == null)
+            return;
+
+        if (DrivingManager.Instance.currentHp >= currentCost)
         {
-            if (DrivingManager.Instance.currentHp >= currentCost)
-            {
-                if (popupPanel != null) popupPanel.SetActive(false);
-                DrivingManager.Instance.StartFarming(currentCost);
-            }
-            else
-            {
-                if (warningText != null) warningText.text = "체력이 부족합니다";
-            }
+            if (popupPanel != null)
+                popupPanel.SetActive(false);
+
+            DrivingManager.Instance.StartFarming(currentCost);
+        }
+        else
+        {
+            if (warningText != null)
+                warningText.text = "체력이 부족합니다.";
         }
     }
 
     private void OnDestroy()
     {
         if (Instance == this)
-        {
             Instance = null;
-        }
     }
 }
