@@ -283,7 +283,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 356108150289414620, guid: 0905f89223ad43b4b96e390712282413, type: 3}
+  m_Sprite: {fileID: 4614619008818300543, guid: 14a8d124c37112f42b65bfd4287e29e9, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -806,7 +806,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 356108150289414620, guid: 0905f89223ad43b4b96e390712282413, type: 3}
+  m_Sprite: {fileID: 4614619008818300543, guid: 14a8d124c37112f42b65bfd4287e29e9, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -1348,12 +1348,20 @@ PrefabInstance:
       value: Tire
       objectReference: {fileID: 0}
     - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
+      propertyPath: sidePadding
+      value: 40
+      objectReference: {fileID: 0}
+    - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
+      propertyPath: slotsPerShelf
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: itemTargetSize
-      value: 38
+      value: 20
       objectReference: {fileID: 0}
     - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: shelfBands.Array.size
-      value: 4
+      value: 3
       objectReference: {fileID: 0}
     - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: shelfBands.Array.data[3].x
@@ -1437,19 +1445,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8733104747754473978, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 74.6366
+      value: 68.6484
       objectReference: {fileID: 0}
     - target: {fileID: 8733104747754473978, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 158.5918
+      value: 110.6876
       objectReference: {fileID: 0}
     - target: {fileID: 8733104747754473978, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -793.4044
+      value: -796.484
       objectReference: {fileID: 0}
     - target: {fileID: 8733104747754473978, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: -82.52319
+      value: -47.1089
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -2251,8 +2259,8 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10907, guid: 0000000000000000f000000000000000, type: 0}
-  m_Type: 1
+  m_Sprite: {fileID: 4934821773370399826, guid: a706aa75c05652742848d5da3c4f580a, type: 3}
+  m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
   m_FillMethod: 4
@@ -2660,7 +2668,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: -3718152548875285202, guid: a551e3d566378dd4da4c8f720cc10133, type: 3}
+  m_Sprite: {fileID: -4435152774041426583, guid: 7b5519ac0f77581488054333532456df, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2810,7 +2818,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 356108150289414620, guid: 0905f89223ad43b4b96e390712282413, type: 3}
+  m_Sprite: {fileID: 4614619008818300543, guid: 14a8d124c37112f42b65bfd4287e29e9, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -3022,7 +3030,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 3021045020292694385, guid: 1249c5c830396d445822fb12b4b84a50, type: 3}
+  m_Sprite: {fileID: 541077223558391938, guid: 1c5ff6b4b2e1cc244a45a76332f03f71, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -3301,7 +3309,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 356108150289414620, guid: 0905f89223ad43b4b96e390712282413, type: 3}
+  m_Sprite: {fileID: 4614619008818300543, guid: 14a8d124c37112f42b65bfd4287e29e9, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -4278,7 +4286,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 356108150289414620, guid: 0905f89223ad43b4b96e390712282413, type: 3}
+  m_Sprite: {fileID: 4614619008818300543, guid: 14a8d124c37112f42b65bfd4287e29e9, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
