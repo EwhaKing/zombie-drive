@@ -2169,7 +2169,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 357638564873235920, guid: 5b4ad7d73e8979643913cc2df3ebe012, type: 3}
+  m_Sprite: {fileID: -4234501958576856574, guid: 80f8921f5c6559447a67a732e6e07f24, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -2196,6 +2196,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1714296605}
+  - component: {fileID: 1714296606}
   m_Layer: 5
   m_Name: Point3
   m_TagString: Untagged
@@ -2223,6 +2224,23 @@ RectTransform:
   m_AnchoredPosition: {x: 300, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
+--- !u!114 &1714296606
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1714296604}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e96f4a98048634e45b23ee12c6aba8da, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ChargingMinigameManager
+  timerText: {fileID: 0}
+  gameLogic: {fileID: 0}
+  resultPopup: {fileID: 0}
+  resultText: {fileID: 0}
+  gameplayGroup: {fileID: 0}
 --- !u!1 &1932798835
 GameObject:
   m_ObjectHideFlags: 0
