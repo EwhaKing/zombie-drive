@@ -73,8 +73,7 @@ public class CharacterStats : MonoBehaviour
     // 씬이 변경될 때마다 자동 실행되는 함수
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        // 새로운 씬에 있는 UI 슬라이더들을 이름으로 자동 찾기 (태그나 이름 세팅 필요)
-        FindAndAssignSliders();
+        FindAndAssignSliders(scene);
         UpdateUI();
     }
 
@@ -127,19 +126,28 @@ public class CharacterStats : MonoBehaviour
     }
 
     // 씬 이동 시 새 씬의 슬라이더 오브젝트를 검색하여 연결하는 함수
-    private void FindAndAssignSliders()
+   private void FindAndAssignSliders(Scene scene)
     {
-        // 씬 내부에서 슬라이더 오브젝트 탐색 (오브젝트 이름 기준)
-        GameObject sleepObj = GameObject.Find("SleepSlider");
-        if (sleepObj != null) sleepSlider = sleepObj.GetComponent<Slider>();
-
-        GameObject hungerObj = GameObject.Find("HungerSlider");
-        if (hungerObj != null) hungerSlider = hungerObj.GetComponent<Slider>();
-
-        GameObject healthObj = GameObject.Find("HealthSlider");
-        if (healthObj != null) healthSlider = healthObj.GetComponent<Slider>();
+        sleepSlider  = FindSliderByName("SleepSlider", scene);
+        hungerSlider = FindSliderByName("HungerSlider", scene);
+        healthSlider = FindSliderByName("HealthSlider", scene);
     }
 
+    // 꺼져 있는(비활성) 오브젝트까지 포함해서 이름으로 찾기
+    private Slider FindSliderByName(string objName, Scene scene)
+    {
+        Slider[] sliders = FindObjectsByType<Slider>(
+            FindObjectsInactive.Include,
+            FindObjectsSortMode.None);
+
+        foreach (Slider s in sliders)
+        {
+            if (s.gameObject.name == objName &&
+                s.gameObject.scene == scene)
+                return s;
+        }
+        return null;
+    }
     public void UpdateUI()
     {
         if (sleepSlider) sleepSlider.value = currentSleep / maxSleep;

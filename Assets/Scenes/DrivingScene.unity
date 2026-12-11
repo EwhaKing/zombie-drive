@@ -3540,10 +3540,10 @@ RectTransform:
   - {fileID: 2105033799}
   - {fileID: 1847877448}
   - {fileID: 2207230652267886502}
+  - {fileID: 431508197}
   - {fileID: 593088615}
   - {fileID: 6276056941479429954}
   - {fileID: 91196167}
-  - {fileID: 431508197}
   - {fileID: 1605343052}
   - {fileID: 2008791075}
   - {fileID: 1028741676}
@@ -5521,7 +5521,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &1028741676
 RectTransform:
   m_ObjectHideFlags: 0
