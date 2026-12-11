@@ -1,3 +1,4 @@
+
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -5,25 +6,25 @@ public class DrivingManager : MonoBehaviour
 {
     public static DrivingManager Instance;
 
-    private string currentSelectedScene = "";
-
-    [Header("날짜 설정")]
+    [Header("날짜")]
     public int currentDay = 1;
 
-    [Header("타이머 설정")]
+    [Header("파밍 알림")]
     public float popupInterval = 300f;
     private float timer = 0f;
 
-    [Header("체력 설정")]
+    public bool isPopupActive = false;
+
+    [Header("체력")]
     public int maxHp = 100;
     public int currentHp = 100;
     public int hpCostPerFarm = 20;
 
-    [Header("파밍 진행도")]
+    [Header("파밍 횟수")]
     public int farmedCountToday = 0;
     public const int REQUIRED_FARM_COUNT = 3;
 
-    [Header("내리기 시 이동 가능한 장소")]
+    [Header("이동 가능한 장소")]
     [SerializeField]
     private string[] destinationScenes =
     {
@@ -32,16 +33,28 @@ public class DrivingManager : MonoBehaviour
         "RepairShop"
     };
 
-    [Header("하루 종료 설정")]
+    private string currentSelectedScene = "";
+
+    [Header("좀비 위험도")]
+    [Range(0, 100)]
+    public int zombieAttackChance = 10;
+
+    [Header("파밍 장소까지 거리")]
+    public float nextFarmingDistanceKM = 1f;
+
+    private int currentFarmingCost = 20;
+
+    [Header("날짜 변경")]
     public float dayChangeDelay = 300f;
 
     private float dayChangeTimer = 0f;
     private bool waitingForNextDay = false;
 
-    // 실제 파밍을 시작했는지 확인
     private bool farmingStarted = false;
 
-    public bool isPopupActive = false;
+    // =====================================
+    // GameManager 생성
+    // =====================================
 
     [RuntimeInitializeOnLoadMethod(
         RuntimeInitializeLoadType.BeforeSceneLoad)]
@@ -60,7 +73,7 @@ public class DrivingManager : MonoBehaviour
         else
         {
             Debug.LogError(
-                "Resources/GameManager 프리팹을 찾을 수 없습니다."
+                "[DrivingManager] GameManager 프리팹 없음"
             );
         }
     }
@@ -79,52 +92,38 @@ public class DrivingManager : MonoBehaviour
         DontDestroyOnLoad(gameObject);
     }
 
+    // =====================================
+    // 주행 타이머
+    // =====================================
 
     private void Update()
     {
-        // 메인 주행 화면에서만 실행
         if (SceneManager.GetActiveScene().name != "DrivingScene")
             return;
 
-        // 세 번째 파밍 후 날짜 변경 대기
+        // 세 번째 파밍 이후 날짜 변경 대기
         if (waitingForNextDay)
         {
             dayChangeTimer += Time.deltaTime;
 
-            // 약 60프레임마다 날짜 타이머 확인
-            if (Time.frameCount % 60 == 0)
-            {
-                Debug.Log(
-                    "[DAY TIMER] 현재 날짜: " + currentDay +
-                    " / 경과 시간: " + dayChangeTimer.ToString("F1") +
-                    "초 / 목표 시간: " + dayChangeDelay + "초"
-                );
-            }
-
-            // 지정된 시간이 지나면 다음 날로 변경
             if (dayChangeTimer >= dayChangeDelay)
             {
-                Debug.Log("[DAY DEBUG] 날짜 변경 조건 달성!");
                 EndDay();
             }
 
             return;
         }
 
-        // 팝업이 열려 있으면 타이머 정지
         if (isPopupActive)
             return;
 
-        // 연료, 타이어, 목적지 상태 확인
         if (GPSManager.Instance != null &&
             !GPSManager.Instance.CanDrive)
             return;
 
-        // 잘못된 알림 간격 방지
         if (popupInterval <= 0f)
             return;
 
-        // 네비게이션 알림 타이머
         timer += Time.deltaTime;
 
         if (timer >= popupInterval)
@@ -134,23 +133,57 @@ public class DrivingManager : MonoBehaviour
         }
     }
 
-    // 네비게이션 알림
+    // =====================================
+    // 파밍 위험도
+    // =====================================
+
+    private void GenerateFarmingRisk()
+    {
+        int riskLevel = Random.Range(0, 3);
+
+        switch (riskLevel)
+        {
+            case 0:
+                zombieAttackChance =
+                    Random.Range(10, 31);
+
+                currentFarmingCost = 10;
+                break;
+
+            case 1:
+                zombieAttackChance =
+                    Random.Range(40, 61);
+
+                currentFarmingCost = 20;
+                break;
+
+            case 2:
+                zombieAttackChance =
+                    Random.Range(70, 91);
+
+                currentFarmingCost = 30;
+                break;
+        }
+
+        hpCostPerFarm = currentFarmingCost;
+    }
+
+    // =====================================
+    // Warning 팝업
+    // =====================================
+
     private void ShowNavigationPopup()
     {
         if (WarningUI.Instance == null)
         {
-            Debug.LogWarning(
-                "WarningUI를 찾을 수 없습니다."
-            );
+            Debug.LogWarning("[GPS] WarningUI 없음");
             return;
         }
 
         if (destinationScenes == null ||
             destinationScenes.Length == 0)
         {
-            Debug.LogError(
-                "이동 가능한 씬이 등록되지 않았습니다."
-            );
+            Debug.LogError("[GPS] 목적지 씬 없음");
             return;
         }
 
@@ -160,28 +193,56 @@ public class DrivingManager : MonoBehaviour
         currentSelectedScene =
             destinationScenes[randomIndex];
 
+        GenerateFarmingRisk();
+
+        // 실제 GPS에서 다음 장소 거리 가져오기
+        if (GPSManager.Instance != null)
+        {
+            nextFarmingDistanceKM =
+                GPSManager.Instance.GetNextStopDistance();
+        }
+
+        // 팝업이 표시되면 차량 정지
         isPopupActive = true;
 
         WarningUI.Instance.Show(
-            hpCostPerFarm,
-            currentSelectedScene
+            currentFarmingCost,
+            currentSelectedScene,
+            nextFarmingDistanceKM,
+            zombieAttackChance
         );
 
         Debug.Log(
-            "네비게이션 알림: " + currentSelectedScene
+            "[GPS WARNING] 장소: " +
+            currentSelectedScene +
+            " / 남은 거리: " +
+            nextFarmingDistanceKM.ToString("F2") +
+            "km / 습격 확률: " +
+            zombieAttackChance +
+            "% / 체력: " +
+            currentFarmingCost
         );
     }
 
+    // =====================================
     // 내리지 않기
+    // =====================================
+
     public void OnStayInCar()
     {
         isPopupActive = false;
+        currentSelectedScene = "";
         timer = 0f;
 
-        Debug.Log("차에서 내리지 않았습니다.");
+        ResetGPSStop();
+
+        Debug.Log("[GPS] 주행 계속");
     }
 
+    // =====================================
     // 내리기
+    // =====================================
+
     public void StartFarming(int cost)
     {
         if (farmingStarted)
@@ -195,7 +256,7 @@ public class DrivingManager : MonoBehaviour
 
         if (string.IsNullOrEmpty(currentSelectedScene))
         {
-            Debug.LogError("목적지가 설정되지 않았습니다.");
+            Debug.LogError("목적지가 없습니다.");
             return;
         }
 
@@ -206,7 +267,7 @@ public class DrivingManager : MonoBehaviour
         }
 
         if (!Application.CanStreamedLevelBeLoaded(
-                currentSelectedScene))
+            currentSelectedScene))
         {
             Debug.LogError(
                 "씬을 불러올 수 없습니다: " +
@@ -215,23 +276,24 @@ public class DrivingManager : MonoBehaviour
             return;
         }
 
-        currentHp -= cost;
-        currentHp = Mathf.Clamp(currentHp, 0, maxHp);
-
-        isPopupActive = true;
-        farmingStarted = true;
-
-        Debug.Log(
-            "파밍 시작: " + currentSelectedScene +
-            " / 남은 체력: " + currentHp
+        currentHp = Mathf.Clamp(
+            currentHp - cost,
+            0,
+            maxHp
         );
+
+        farmingStarted = true;
+        isPopupActive = true;
 
         SceneController.Instance.LoadScene(
             currentSelectedScene
         );
     }
 
-    // 미니게임에서 복귀
+    // =====================================
+    // 파밍 복귀
+    // =====================================
+
     public void ReturnFromDestination()
     {
         if (SceneController.Instance == null)
@@ -240,19 +302,11 @@ public class DrivingManager : MonoBehaviour
             return;
         }
 
-        // 파밍을 시작하지 않았다면 일반 복귀
-        if (!farmingStarted)
+        if (farmingStarted)
         {
-            SceneController.Instance.LoadScene(
-                "DrivingScene"
-            );
-            return;
+            farmingStarted = false;
+            OnReturnedToDrivingScene();
         }
-
-        // 중복 복귀 및 중복 카운트 방지
-        farmingStarted = false;
-
-        OnReturnedToDrivingScene();
 
         SceneController.Instance.LoadScene(
             "DrivingScene"
@@ -264,61 +318,91 @@ public class DrivingManager : MonoBehaviour
         ReturnFromDestination();
     }
 
-    // 파밍 완료 처리
     private void OnReturnedToDrivingScene()
     {
         farmedCountToday++;
 
         timer = 0f;
         isPopupActive = false;
+        currentSelectedScene = "";
 
         Debug.Log(
-            "오늘 파밍 횟수: " +
-            farmedCountToday + " / " +
+            "[FARMING] 오늘 파밍: " +
+            farmedCountToday + "/" +
             REQUIRED_FARM_COUNT
         );
+
+        // 다음 파밍 장소까지 거리 재설정
+        ResetGPSStop();
 
         if (farmedCountToday >= REQUIRED_FARM_COUNT)
         {
             waitingForNextDay = true;
             dayChangeTimer = 0f;
 
-            Debug.Log(
-                "세 번째 파밍 완료! 다음 날 전환 대기 시작"
-            );
+            Debug.Log("[DAY] 다음 날 전환 대기");
         }
 
         SyncGPSToUI();
         RefreshEnvironment();
     }
 
-    // 다음 날로 전환
+    // =====================================
+    // 다음 날
+    // =====================================
+
+
     private void EndDay()
     {
         currentDay++;
 
         farmedCountToday = 0;
-        dayChangeTimer = 0f;
         timer = 0f;
+        dayChangeTimer = 0f;
 
         waitingForNextDay = false;
         isPopupActive = false;
 
-        Debug.Log("다음 날 시작! DAY " + currentDay);
+        Debug.Log("[DAY] DAY " + currentDay);
 
         SyncGPSToUI();
         RefreshEnvironment();
 
-        // 새 하루의 첫 네비게이션 알림
-        // 5분 대기 없이 즉시 발생
         if (GPSManager.Instance != null &&
             GPSManager.Instance.CanDrive)
         {
+            // 다음 날 첫 알림은 1km 앞에서 시작
+            GPSManager.Instance.nextStopDistanceKM =
+                Mathf.Min(
+                    GPSManager.Instance.warningDistanceKM,
+                    GPSManager.Instance.remainingDistanceKM
+                );
+
             ShowNavigationPopup();
         }
     }
 
-    // GPS UI 연동
+    // =====================================
+    // GPS 다음 장소 초기화
+    // =====================================
+
+    private void ResetGPSStop()
+    {
+        if (GPSManager.Instance != null)
+        {
+            GPSManager.Instance.ResetNextStopDistance(
+                popupInterval
+            );
+
+            nextFarmingDistanceKM =
+                GPSManager.Instance.GetNextStopDistance();
+        }
+    }
+
+    // =====================================
+    // GPS UI 갱신
+    // =====================================
+
     private void SyncGPSToUI()
     {
         GPSUIController gpsUI =
@@ -331,7 +415,10 @@ public class DrivingManager : MonoBehaviour
         }
     }
 
-    // 저녁 배경 연동
+    // =====================================
+    // 낮 / 저녁 배경
+    // =====================================
+
     private void RefreshEnvironment()
     {
         if (DrivingEnvironmentController.Instance != null)

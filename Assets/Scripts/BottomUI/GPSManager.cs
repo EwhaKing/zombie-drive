@@ -1,4 +1,3 @@
-
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using System;
@@ -7,18 +6,24 @@ public class GPSManager : MonoBehaviour
 {
     public static GPSManager Instance { get; private set; }
 
-    [Header("목적지 설정")]
+    [Header("최종 목적지")]
     public float totalDistanceKM = 100f;
     public float remainingDistanceKM = 100f;
     public float speedKmPerHour = 50f;
 
-    [Header("Day 설정")]
+    [Header("날짜별 이동 구간")]
     public float distancePerDay = 33.3f;
 
-    [Header("주행 상태")]
+    [Header("주행 여부")]
     public bool isDriving = true;
 
-    // 실제 차량이 움직일 수 있는지 확인
+    [Header("다음 파밍 장소")]
+    public float nextStopDistanceKM = 0f;
+
+    [Header("Warning 표시 거리")]
+    public float warningDistanceKM = 1f;
+
+    // 실제 주행 가능 상태
     public bool CanDrive
     {
         get
@@ -38,6 +43,11 @@ public class GPSManager : MonoBehaviour
 
             if (VehicleTireStatusManager.Instance != null &&
                 !VehicleTireStatusManager.Instance.HasTire)
+                return false;
+
+            // Warning 팝업이 열려 있으면 정지
+            if (DrivingManager.Instance != null &&
+                DrivingManager.Instance.isPopupActive)
                 return false;
 
             return true;
@@ -60,6 +70,17 @@ public class GPSManager : MonoBehaviour
         }
     }
 
+    private void Start()
+    {
+        if (nextStopDistanceKM <= 0f &&
+            DrivingManager.Instance != null)
+        {
+            ResetNextStopDistance(
+                DrivingManager.Instance.popupInterval
+            );
+        }
+    }
+
     private void Update()
     {
         if (!CanDrive)
@@ -68,40 +89,78 @@ public class GPSManager : MonoBehaviour
         if (speedKmPerHour <= 0f)
             return;
 
-        float speedKmPerSec = speedKmPerHour / 3600f;
+        float moveDistance =
+            speedKmPerHour / 3600f * Time.deltaTime;
 
-        remainingDistanceKM -=
-            speedKmPerSec * Time.deltaTime;
+        // 최종 목적지 거리 감소
+        remainingDistanceKM -= moveDistance;
 
-        remainingDistanceKM =
-            Mathf.Clamp(remainingDistanceKM, 0f, totalDistanceKM);
+        remainingDistanceKM = Mathf.Clamp(
+            remainingDistanceKM,
+            0f,
+            totalDistanceKM
+        );
+
+        // 다음 파밍 장소까지 거리 감소
+        nextStopDistanceKM = Mathf.Max(
+            0f,
+            nextStopDistanceKM - moveDistance
+        );
 
         if (remainingDistanceKM <= 0f)
         {
             remainingDistanceKM = 0f;
             isDriving = false;
-            Debug.Log("최종 목적지에 도착했습니다.");
+
+            Debug.Log("[GPS] 최종 목적지 도착!");
         }
     }
 
-    // 기존 코드와의 호환성을 위해 유지
-    public float ReduceDistanceOnReturn()
+    // 다음 파밍 장소까지 거리 초기화
+    public void ResetNextStopDistance(float intervalSeconds)
     {
-        float randomTravel = UnityEngine.Random.Range(10f, 20f);
-        randomTravel = Mathf.Round(randomTravel * 10f) / 10f;
+        float travelDistance =
+            speedKmPerHour / 3600f *
+            Mathf.Max(0f, intervalSeconds);
 
-        remainingDistanceKM =
-            Mathf.Max(0f, remainingDistanceKM - randomTravel);
+        nextStopDistanceKM =
+            travelDistance + warningDistanceKM;
 
-        if (remainingDistanceKM <= 0f)
-        {
-            isDriving = false;
-        }
+        // 최종 목적지를 넘어가는 거리는 표시하지 않음
+        nextStopDistanceKM = Mathf.Min(
+            nextStopDistanceKM,
+            remainingDistanceKM
+        );
 
         Debug.Log(
-            $"탐험 복귀! 추가 이동: {randomTravel}km / " +
-            $"남은 거리: {remainingDistanceKM}km"
+            "[GPS] 다음 장소까지: " +
+            nextStopDistanceKM.ToString("F2") +
+            "km"
         );
+    }
+
+    // Warning 팝업에 실제 거리 전달
+    public float GetNextStopDistance()
+    {
+        return Mathf.Max(0f, nextStopDistanceKM);
+    }
+
+    // 기존 코드 호환
+    public float ReduceDistanceOnReturn()
+    {
+        float randomTravel =
+            UnityEngine.Random.Range(10f, 20f);
+
+        randomTravel =
+            Mathf.Round(randomTravel * 10f) / 10f;
+
+        remainingDistanceKM = Mathf.Max(
+            0f,
+            remainingDistanceKM - randomTravel
+        );
+
+        if (remainingDistanceKM <= 0f)
+            isDriving = false;
 
         return randomTravel;
     }
@@ -114,20 +173,28 @@ public class GPSManager : MonoBehaviour
             return TimeSpan.Zero;
         }
 
-        double remainingHours =
+        double hours =
             remainingDistanceKM / speedKmPerHour;
 
-        return TimeSpan.FromHours(remainingHours);
+        return TimeSpan.FromHours(hours);
     }
 
-    public (float start, float end) GetDayDistanceRange(int currentDay)
+    public (float start, float end)
+        GetDayDistanceRange(int currentDay)
     {
-        float startDist =
-            Mathf.Min((currentDay - 1) * distancePerDay, totalDistanceKM);
+        float start = Mathf.Clamp(
+            (currentDay - 1) * distancePerDay,
+            0f,
+            totalDistanceKM
+        );
 
-        float endDist =
-            Mathf.Min(currentDay * distancePerDay, totalDistanceKM);
+        float end = Mathf.Clamp(
+            currentDay * distancePerDay,
+            0f,
+            totalDistanceKM
+        );
 
-        return (startDist, endDist);
+        return (start, end);
     }
 }
+

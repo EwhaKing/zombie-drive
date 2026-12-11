@@ -5,6 +5,9 @@ using System;
 
 public class GPSUIController : MonoBehaviour
 {
+    [Header("다음 파밍 장소 표시")]
+    public TMP_Text nextStopDistanceText;
+
     [Header("UI 요소 연결")]
     public GameObject gpsPanel;
     public TMP_Text remainingDistanceText;
@@ -111,6 +114,16 @@ public class GPSUIController : MonoBehaviour
             float currentY = Mathf.Lerp(startY, destY, progress);
 
             currentMarker.anchoredPosition = new Vector2(currentMarker.anchoredPosition.x, currentY);
+        }
+
+        if (nextStopDistanceText != null &&
+            GPSManager.Instance != null)
+        {
+            float distance =
+                GPSManager.Instance.GetNextStopDistance();
+
+            nextStopDistanceText.text =
+                $"다음 장소까지: {distance:F1} km";
         }
     }
 }
