@@ -1,29 +1,31 @@
+
 using UnityEngine;
-using UnityEngine.UI;
+using System.Collections;
 
 public class DrivingEnvironmentController : MonoBehaviour
 {
-    public static DrivingEnvironmentController Instance { get; private set; }
+    public static DrivingEnvironmentController Instance
+    {
+        get;
+        private set;
+    }
+
+    [Header("저녁 배경 어둡게 처리")]
+    [SerializeField]
+    private CanvasGroup nightTint;
+
+    [Header("저녁 밝기")]
+    [Range(0f, 1f)]
+    [SerializeField]
+    private float eveningTintAlpha = 0.4f;
+
+    [Header("밝기 전환 시간")]
+    [SerializeField]
+    private float transitionDuration = 2f;
 
     public bool IsEvening { get; private set; }
 
-    [Header("공통 배경 스프라이트")]
-    [SerializeField] private Sprite outsideBackgroundSprite;
-
-    [Header("옆 창문 배경들")]
-    [SerializeField] private Image[] sideBackgrounds;
-    // LeftBg_A, LeftBg_B, RightBg_A, RightBg_B 넣기
-
-    [Header("정면 창문 배경들")]
-    [SerializeField] private Image frontFarBackground;
-    [SerializeField] private Image[] frontMovingBackgrounds;
-    // FrontMoving_A, FrontMoving_B 넣기
-
-    [Header("창문별 밤 틴트")]
-    [SerializeField] private CanvasGroup[] nightTints;
-    // LeftWindow NightTint, FrontWindow NightTint, RightWindow NightTint
-
-    [SerializeField] private float eveningTintAlpha = 0.4f;
+    private Coroutine fadeCoroutine;
 
     private void Awake()
     {
@@ -32,47 +34,81 @@ public class DrivingEnvironmentController : MonoBehaviour
 
     private void Start()
     {
-        RefreshEnvironment();
+        RefreshEnvironment(true);
     }
 
     public void RefreshEnvironment()
     {
-        IsEvening = DrivingManager.Instance != null &&
-                    DrivingManager.Instance.farmedCountToday >= 2;
-
-        ApplyCommonSprite();
-        ApplyNightTint();
+        RefreshEnvironment(false);
     }
 
-    private void ApplyCommonSprite()
+    public void RefreshEnvironment(bool instant)
     {
-        if (outsideBackgroundSprite == null) return;
+        if (DrivingManager.Instance == null)
+            return;
 
-        foreach (var img in sideBackgrounds)
+        // 두 번째 파밍부터 저녁
+        IsEvening =
+            DrivingManager.Instance.farmedCountToday >= 2;
+
+        float targetAlpha =
+            IsEvening ? eveningTintAlpha : 0f;
+
+        if (nightTint == null)
         {
-            if (img != null)
-                img.sprite = outsideBackgroundSprite;
+            Debug.LogWarning(
+                "NightTint CanvasGroup이 연결되지 않았습니다."
+            );
+            return;
         }
 
-        if (frontFarBackground != null)
-            frontFarBackground.sprite = outsideBackgroundSprite;
-
-        foreach (var img in frontMovingBackgrounds)
+        if (fadeCoroutine != null)
         {
-            if (img != null)
-                img.sprite = outsideBackgroundSprite;
+            StopCoroutine(fadeCoroutine);
         }
+
+        if (instant || transitionDuration <= 0f)
+        {
+            nightTint.alpha = targetAlpha;
+        }
+        else
+        {
+            fadeCoroutine = StartCoroutine(
+                FadeNightTint(targetAlpha)
+            );
+        }
+
+        Debug.Log(
+            IsEvening
+                ? "저녁 배경으로 전환"
+                : "낮 배경으로 전환"
+        );
     }
 
-    private void ApplyNightTint()
+    private IEnumerator FadeNightTint(float targetAlpha)
     {
-        float alpha = IsEvening ? eveningTintAlpha : 0f;
+        float startAlpha = nightTint.alpha;
+        float elapsed = 0f;
 
-        foreach (var tint in nightTints)
+        while (elapsed < transitionDuration)
         {
-            if (tint != null)
-                tint.alpha = alpha;
+            elapsed += Time.deltaTime;
+
+            float t = Mathf.Clamp01(
+                elapsed / transitionDuration
+            );
+
+            nightTint.alpha = Mathf.Lerp(
+                startAlpha,
+                targetAlpha,
+                t
+            );
+
+            yield return null;
         }
+
+        nightTint.alpha = targetAlpha;
+        fadeCoroutine = null;
     }
 
     private void OnDestroy()
