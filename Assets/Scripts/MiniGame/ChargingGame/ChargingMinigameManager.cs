@@ -52,6 +52,6 @@ public class ChargingMinigameManager : MonoBehaviour
     public void OnConfirmClick()
     {
         Screen.orientation = ScreenOrientation.Portrait;
-        SceneManager.LoadScene("Farming");
+        SceneManager.LoadScene("DrivingScene");
     }
 }

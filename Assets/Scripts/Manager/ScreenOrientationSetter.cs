@@ -1,5 +1,5 @@
-
 using System.Collections;
+using System.Runtime.InteropServices;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
@@ -26,6 +26,11 @@ public class ScreenOrientationSetter : MonoBehaviour
     private bool showDebugLog = true;
 
     private Coroutine orientationCoroutine;
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [DllImport("__Internal")]
+    private static extern void SetCanvasSize(int width, int height);
+#endif
 
     private void OnEnable()
     {
@@ -72,6 +77,14 @@ public class ScreenOrientationSetter : MonoBehaviour
                 sceneName + " / 세로 적용"
             );
         }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+        // 웹 빌드: 브라우저 캔버스 크기로 가로/세로 전환
+        if (targetOrientation == ScreenOrientation.Portrait)
+            SetCanvasSize(540, 960);   // 세로
+        else
+            SetCanvasSize(960, 540);   // 가로
+#endif
 
         // 자동 회전 대신 코드에서 방향 지정
         Screen.orientation = targetOrientation;
