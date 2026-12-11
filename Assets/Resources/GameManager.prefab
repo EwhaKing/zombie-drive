@@ -73,6 +73,7 @@ MonoBehaviour:
   - StoreGame
   - ChargingMinigame
   - RepairShop
+  dayChangeDelay: 0
   isPopupActive: 0
 --- !u!114 &479842848014489382
 MonoBehaviour:

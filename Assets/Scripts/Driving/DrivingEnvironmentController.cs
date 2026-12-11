@@ -38,7 +38,7 @@ public class DrivingEnvironmentController : MonoBehaviour
     public void RefreshEnvironment()
     {
         IsEvening = DrivingManager.Instance != null &&
-                    DrivingManager.Instance.farmedCountToday == 2;
+                    DrivingManager.Instance.farmedCountToday >= 2;
 
         ApplyCommonSprite();
         ApplyNightTint();
