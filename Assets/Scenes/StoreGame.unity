@@ -347,13 +347,9 @@ MonoBehaviour:
   minRewardCount: 0
   maxRewardCount: 2
   possibleFoods:
-  - {fileID: 11400000, guid: d79a61cfad4a7de419b479dfc416144d, type: 2}
-  - {fileID: 11400000, guid: 84773406fba849c4e9b6a1935f18d5de, type: 2}
-  - {fileID: 11400000, guid: 13953abe93872584281aefdd8a40c246, type: 2}
-  - {fileID: 11400000, guid: 6136613121da151429acdb1b93270da4, type: 2}
   - {fileID: 11400000, guid: a2bb5d4f3e315d948be52036cc0bceff, type: 2}
   - {fileID: 11400000, guid: 9a1967406b589db4db7f52837c0ab185, type: 2}
-  itemSize: {x: 50, y: 50}
+  itemSize: {x: 45, y: 45}
 --- !u!222 &405834981
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -681,9 +677,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d79a61cfad4a7de419b479dfc416144d, type: 2}
   - {fileID: 11400000, guid: 84773406fba849c4e9b6a1935f18d5de, type: 2}
   - {fileID: 11400000, guid: 13953abe93872584281aefdd8a40c246, type: 2}
-  - {fileID: 11400000, guid: 6136613121da151429acdb1b93270da4, type: 2}
-  - {fileID: 11400000, guid: 9a1967406b589db4db7f52837c0ab185, type: 2}
-  itemSize: {x: 50, y: 50}
+  itemSize: {x: 45, y: 45}
 --- !u!1 &906262256
 GameObject:
   m_ObjectHideFlags: 0
@@ -1613,12 +1607,8 @@ MonoBehaviour:
   minRewardCount: 0
   maxRewardCount: 1
   possibleFoods:
-  - {fileID: 11400000, guid: d79a61cfad4a7de419b479dfc416144d, type: 2}
-  - {fileID: 11400000, guid: 84773406fba849c4e9b6a1935f18d5de, type: 2}
-  - {fileID: 11400000, guid: 13953abe93872584281aefdd8a40c246, type: 2}
-  - {fileID: 11400000, guid: 9a1967406b589db4db7f52837c0ab185, type: 2}
   - {fileID: 11400000, guid: 6136613121da151429acdb1b93270da4, type: 2}
-  itemSize: {x: 50, y: 50}
+  itemSize: {x: 45, y: 45}
 --- !u!222 &2020734695
 CanvasRenderer:
   m_ObjectHideFlags: 0
@@ -2213,6 +2203,18 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: -401
       objectReference: {fileID: 0}
+    - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
+      propertyPath: itemTargetSize
+      value: 45
+      objectReference: {fileID: 0}
+    - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
+      propertyPath: shelves.Array.data[0].left.y
+      value: 0.08
+      objectReference: {fileID: 0}
+    - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
+      propertyPath: shelves.Array.data[1].left.y
+      value: 0.46
+      objectReference: {fileID: 0}
     - target: {fileID: 6161921106061986536, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: m_Name
       value: InteriorLootRoot
@@ -2267,19 +2269,19 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 8733104747754473978, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: m_SizeDelta.x
-      value: 197.821
+      value: 193.2512
       objectReference: {fileID: 0}
     - target: {fileID: 8733104747754473978, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: m_SizeDelta.y
-      value: 189.8365
+      value: 176.299
       objectReference: {fileID: 0}
     - target: {fileID: 8733104747754473978, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: m_AnchoredPosition.x
-      value: -447.3851
+      value: -450.2
       objectReference: {fileID: 0}
     - target: {fileID: 8733104747754473978, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: m_AnchoredPosition.y
-      value: 77.196175
+      value: 91.1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

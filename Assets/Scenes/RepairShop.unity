@@ -1371,6 +1371,30 @@ PrefabInstance:
       propertyPath: shelfBands.Array.data[3].y
       value: 0.95
       objectReference: {fileID: 0}
+    - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
+      propertyPath: shelves.Array.data[0].left.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
+      propertyPath: shelves.Array.data[1].left.y
+      value: 0.34
+      objectReference: {fileID: 0}
+    - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
+      propertyPath: shelves.Array.data[2].left.y
+      value: 0.67
+      objectReference: {fileID: 0}
+    - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
+      propertyPath: shelves.Array.data[0].right.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
+      propertyPath: shelves.Array.data[1].right.y
+      value: 0.34
+      objectReference: {fileID: 0}
+    - target: {fileID: 4901463437472157680, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
+      propertyPath: shelves.Array.data[2].right.y
+      value: 0.67
+      objectReference: {fileID: 0}
     - target: {fileID: 5825981122371346717, guid: f888d90ff0b5e4540805b808ffbd4541, type: 3}
       propertyPath: m_SizeDelta.x
       value: 236.6484

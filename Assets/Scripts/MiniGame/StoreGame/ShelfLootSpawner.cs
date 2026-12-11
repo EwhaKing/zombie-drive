@@ -2,30 +2,40 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
-// 선반 위치에 맞춰 아이템을 랜덤 배치하고, 클릭하면 바로 획득
+// 선반(기울어진 선) 위에 아이템을 랜덤 배치하고, 클릭하면 바로 획득
 public class ShelfLootSpawner : MonoBehaviour
 {
+    // 선반 윗면을 "왼쪽 끝점 ~ 오른쪽 끝점" 선으로 정의 (spawnArea 기준 0~1 비율)
+    // x: 0(왼쪽) ~ 1(오른쪽), y: 0(맨 아래) ~ 1(맨 위)
+    [System.Serializable]
+    public class ShelfLine
+    {
+        public Vector2 left = new Vector2(0f, 0.2f);
+        public Vector2 right = new Vector2(1f, 0.2f);
+    }
+
     [Header("참조")]
-    public RectTransform spawnArea;          // 선반 배경 영역 (WipeSmudgeMinigame의 spawnArea와 같은 방식)
+    public RectTransform spawnArea;
     public List<ItemData> possibleItems;
 
-    [Header("선반(칸) 설정 - 배경 이미지의 선반 위치에 맞춰 조절")]
-    // (아래쪽 비율, 위쪽 비율): spawnArea 높이 기준 0(맨 아래) ~ 1(맨 위)
-    public Vector2[] shelfBands = new Vector2[]
+    [Header("선반 설정 - 선택 후 Scene 뷰의 하늘색 선을 보며 조절")]
+    public ShelfLine[] shelves = new ShelfLine[]
     {
-        new Vector2(0.05f, 0.30f),
-        new Vector2(0.38f, 0.63f),
-        new Vector2(0.70f, 0.95f)
+        new ShelfLine { left = new Vector2(0f, 0.17f), right = new Vector2(1f, 0.25f) }, // 아래 칸
+        new ShelfLine { left = new Vector2(0f, 0.49f), right = new Vector2(1f, 0.55f) }, // 가운데 칸
+        new ShelfLine { left = new Vector2(0f, 0.79f), right = new Vector2(1f, 0.81f) }  // 위 칸
     };
 
     [Header("배치 개수 (선반 한 칸당)")]
     public int minPerShelf = 0;
     public int maxPerShelf = 2;
     public int slotsPerShelf = 4;            // 한 칸을 가로로 나눌 셀 수 (셀당 최대 1개 → 겹침 방지)
-    public float sidePadding = 60f;
+    public float sidePadding = 20f;
 
-    [Header("아이템 UI 크기")]
+    [Header("아이템 모양")]
     public float itemTargetSize = 130f;
+    public float footOffset = 0f;            // +면 선반 위로 띄움, -면 선반 안쪽으로 살짝 파묻음 (그림자/두께 보정용)
+    [Range(0f, 1f)] public float tiltFollow = 0f; // 0: 똑바로 세움 / 1: 선반 기울기만큼 같이 기울임
 
     private readonly List<GameObject> spawned = new List<GameObject>();
     private bool isInitialized = false;
@@ -45,12 +55,25 @@ public class ShelfLootSpawner : MonoBehaviour
         Rect areaRect = spawnArea.rect;
         Vector2 center = areaRect.center;
         int cells = Mathf.Max(1, slotsPerShelf);
-        float cellW = (areaRect.width - sidePadding * 2f) / cells;
 
-        foreach (Vector2 band in shelfBands)
+        foreach (ShelfLine shelf in shelves)
         {
-            float bandMinY = areaRect.yMin + areaRect.height * Mathf.Min(band.x, band.y);
-            float bandMaxY = areaRect.yMin + areaRect.height * Mathf.Max(band.x, band.y);
+            // 왼쪽/오른쪽 끝점을 영역 좌표(px)로 변환
+            Vector2 a = shelf.left, b = shelf.right;
+            if (a.x > b.x) { Vector2 t = a; a = b; b = t; }
+
+            float ax = areaRect.xMin + areaRect.width * a.x;
+            float bx = areaRect.xMin + areaRect.width * b.x;
+            float ay = areaRect.yMin + areaRect.height * a.y;
+            float by = areaRect.yMin + areaRect.height * b.y;
+
+            float startX = ax + sidePadding;
+            float endX = bx - sidePadding;
+            float cellW = (endX - startX) / cells;
+            if (cellW <= 0f) continue;
+
+            // 선반 기울기 각도 (tiltFollow용)
+            float slopeAngle = Mathf.Atan2(by - ay, bx - ax) * Mathf.Rad2Deg;
 
             int count = Mathf.Min(Random.Range(minPerShelf, maxPerShelf + 1), cells);
             if (count <= 0) continue;
@@ -72,20 +95,20 @@ public class ShelfLootSpawner : MonoBehaviour
                 float size = itemTargetSize * item.itemScale;
                 int c = cellOrder[n];
 
-                float cellCenterX = areaRect.xMin + sidePadding + cellW * (c + 0.5f);
+                float cellCenterX = startX + cellW * (c + 0.5f);
                 float jitterX = Mathf.Max(0f, (cellW - size) * 0.5f);
                 float x = cellCenterX + Random.Range(-jitterX, jitterX);
 
-                float yMin = bandMinY + size * 0.5f;
-                float yMax = bandMaxY - size * 0.5f;
-                float y = (yMin < yMax) ? Random.Range(yMin, yMax) : (bandMinY + bandMaxY) * 0.5f;
+                // 이 x 위치에서의 선반 높이 (선 위의 점)
+                float t = Mathf.InverseLerp(ax, bx, x);
+                float y = Mathf.Lerp(ay, by, t) + footOffset;
 
-                SpawnItem(item, new Vector2(x, y) - center);
+                SpawnItem(item, new Vector2(x, y) - center, slopeAngle * tiltFollow);
             }
         }
     }
 
-    void SpawnItem(ItemData item, Vector2 pos)
+    void SpawnItem(ItemData item, Vector2 pos, float angle)
     {
         GameObject obj = new GameObject("ShelfItem", typeof(RectTransform), typeof(Image), typeof(Button));
         obj.transform.SetParent(spawnArea, false);
@@ -96,6 +119,7 @@ public class ShelfLootSpawner : MonoBehaviour
         img.preserveAspect = true;
 
         RectTransform rect = obj.GetComponent<RectTransform>();
+        rect.pivot = new Vector2(0.5f, 0f);   // 아이템 "바닥 중앙"이 선반 선 위에 닿도록
         rect.anchoredPosition = pos;
 
         if (item.icon != null)
@@ -111,6 +135,7 @@ public class ShelfLootSpawner : MonoBehaviour
             rect.sizeDelta = new Vector2(itemTargetSize, itemTargetSize);
         }
         rect.localScale = new Vector3(item.itemScale, item.itemScale, 1f);
+        rect.localRotation = Quaternion.Euler(0f, 0f, angle);
 
         obj.GetComponent<Button>().onClick.AddListener(() => OnItemClicked(item, obj));
     }
@@ -136,5 +161,22 @@ public class ShelfLootSpawner : MonoBehaviour
     {
         foreach (var o in spawned) if (o != null) Destroy(o);
         spawned.Clear();
+    }
+
+    // Scene 뷰에서 선반 선을 눈으로 보며 수치를 맞추기 위한 기즈모
+    void OnDrawGizmosSelected()
+    {
+        if (spawnArea == null || shelves == null) return;
+
+        Rect r = spawnArea.rect;
+        Gizmos.color = Color.cyan;
+        foreach (ShelfLine s in shelves)
+        {
+            Vector3 p1 = spawnArea.TransformPoint(new Vector3(r.xMin + r.width * s.left.x, r.yMin + r.height * s.left.y, 0f));
+            Vector3 p2 = spawnArea.TransformPoint(new Vector3(r.xMin + r.width * s.right.x, r.yMin + r.height * s.right.y, 0f));
+            Gizmos.DrawLine(p1, p2);
+            Gizmos.DrawSphere(p1, 4f);
+            Gizmos.DrawSphere(p2, 4f);
+        }
     }
 }
