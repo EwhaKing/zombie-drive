@@ -28,13 +28,11 @@ public class GPSUIController : MonoBehaviour
     {
         if (gpsNavigationButton != null)
         {
-            gpsNavigationButton.onClick.RemoveAllListeners();
             gpsNavigationButton.onClick.AddListener(ToggleGPSPanel);
         }
 
         if (closeButton != null)
         {
-            closeButton.onClick.RemoveAllListeners();
             closeButton.onClick.AddListener(ToggleGPSPanel);
         }
 
@@ -74,7 +72,9 @@ public class GPSUIController : MonoBehaviour
         float totalDist = GPSManager.Instance.totalDistanceKM;
         float remainingDist = GPSManager.Instance.remainingDistanceKM;
         float traveledDist = totalDist - remainingDist; // 이동한 거리
-        float progress = Mathf.Clamp01(traveledDist / totalDist); // 진행률 (0~1)
+        float progress = totalDist > 0f
+            ? Mathf.Clamp01(traveledDist / totalDist)
+            : 0f;
 
         // 1. 남은 거리 및 시간 갱신
         if (remainingDistanceText != null)
