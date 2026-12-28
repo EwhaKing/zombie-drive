@@ -367,8 +367,8 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -50}
-  m_SizeDelta: {x: 600, y: 800}
+  m_AnchoredPosition: {x: 90, y: -153}
+  m_SizeDelta: {x: 746.404, y: 1438.101}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &240064139
 MonoBehaviour:
@@ -390,7 +390,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 4255456300896855314, guid: effb64e56562e364984ea890ad65ad33, type: 3}
+  m_Sprite: {fileID: 2376433052412493776, guid: cc9898b35a091144e9170c4cef843ae7, type: 3}
   m_Type: 0
   m_PreserveAspect: 1
   m_FillCenter: 1
@@ -705,6 +705,7 @@ GameObject:
   - component: {fileID: 730685889}
   - component: {fileID: 730685891}
   - component: {fileID: 730685890}
+  - component: {fileID: 730685892}
   m_Layer: 5
   m_Name: ResultPanel
   m_TagString: Untagged
@@ -771,6 +772,67 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 730685888}
   m_CullTransparentMesh: 1
+--- !u!114 &730685892
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 730685888}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 945d26b0e27cd2d4dbf2c71485f67545, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResultPanelController
+  gameManager: {fileID: 1108618752}
+  resultPanel: {fileID: 730685888}
+  resultText: {fileID: 164953747}
+--- !u!1 &749354537
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 749354538}
+  - component: {fileID: 749354539}
+  m_Layer: 0
+  m_Name: ZombieAttackReturn
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &749354538
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 749354537}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 629.94464, y: 263.53638, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &749354539
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 749354537}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d472113724577014db95d62ffb86920e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ZombieAttackReturn
+  gameManager: {fileID: 1108618752}
+  returnDelay: 2
 --- !u!1 &776031635
 GameObject:
   m_ObjectHideFlags: 0
@@ -1933,3 +1995,4 @@ SceneRoots:
   - {fileID: 1108618751}
   - {fileID: 1604135321}
   - {fileID: 699122972}
+  - {fileID: 749354538}

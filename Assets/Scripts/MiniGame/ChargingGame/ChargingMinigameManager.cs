@@ -51,7 +51,9 @@ public class ChargingMinigameManager : MonoBehaviour
     // "확인" 버튼에 연결할 함수
     public void OnConfirmClick()
     {
-        Screen.orientation = ScreenOrientation.Portrait;
-        SceneManager.LoadScene("DrivingScene");
+        //Screen.orientation = ScreenOrientation.Portrait;
+        //SceneManager.LoadScene("DrivingScene");
+
+        MinigameSceneRouter.ReturnAfterMinigame();
     }
 }
