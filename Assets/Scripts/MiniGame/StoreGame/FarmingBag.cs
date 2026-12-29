@@ -100,6 +100,22 @@ public class FarmingBag : MonoBehaviour
         RefreshUI();
     }
 
+    // 정지 타임 실패: 가방 아이템 개수의 절반을 랜덤으로 잃음 (홀수면 내림)
+    public void LoseRandomHalf()
+    {
+        List<ItemData> units = new List<ItemData>();
+        foreach (var e in entries)
+            for (int i = 0; i < e.count; i++) units.Add(e.item);
+
+        int lose = units.Count / 2;
+        for (int n = 0; n < lose; n++)
+        {
+            int pick = Random.Range(0, units.Count);
+            Discard(units[pick], 1);
+            units.RemoveAt(pick);
+        }
+    }
+
     // 복귀 버튼(OnClick) 또는 씬 전환 직전에 호출 → 메인 인벤토리로 이동
     public void CommitToMainInventory()
     {

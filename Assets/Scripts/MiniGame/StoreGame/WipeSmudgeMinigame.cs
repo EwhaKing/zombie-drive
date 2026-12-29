@@ -38,6 +38,10 @@ public class WipeSmudgeMinigame : MonoBehaviour
     // [추가] 좌우 여백
     public float sidePadding = 60f;
 
+    [Header("편의점 타이머 모드 (비워두면 기존 방식)")]
+    public ShelfLootSpawner timedRules;   // ShelfArea를 연결
+    private readonly List<RectTransform> smudgeRects = new List<RectTransform>();
+
     private List<GameObject> activeSmudges = new List<GameObject>();
     // [추가] 생성된 아이템도 추적해서 리셋 시 함께 삭제
     private List<GameObject> spawnedItems = new List<GameObject>();
@@ -64,6 +68,7 @@ public class WipeSmudgeMinigame : MonoBehaviour
         foreach (var s in activeSmudges) if (s != null) Destroy(s);
         activeSmudges.Clear();
         wipeProgress.Clear();
+        smudgeRects.Clear();
 
         // [추가] 이전에 생성한 아이템도 정리
         foreach (var it in spawnedItems) if (it != null) Destroy(it);
@@ -160,6 +165,7 @@ public class WipeSmudgeMinigame : MonoBehaviour
         smudge.SetActive(true);
 
         activeSmudges.Add(smudge);
+        smudgeRects.Add(smudge.GetComponent<RectTransform>());
         wipeProgress[smudge] = 0f;
     }
 
@@ -198,6 +204,10 @@ public class WipeSmudgeMinigame : MonoBehaviour
         {
             if (gameManager.AddToInventory(item)) Destroy(foodObj);
         });
+
+        // 편의점: 상한 55% / 정상 45%, 얼룩을 지운 뒤 3초 소멸
+        if (timedRules != null)
+            timedRules.SetupTimedItem(foodObj, item, Random.value < timedRules.spoiledChance, smudgeRects);
     }
 
     void Update()

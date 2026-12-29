@@ -18,4 +18,6 @@ MonoBehaviour:
   category: 0
   weight: 31
   itemScale: 0.4
+  slotScale: 1
   hungerRestoreAmount: 15
+  storeScale: 1
