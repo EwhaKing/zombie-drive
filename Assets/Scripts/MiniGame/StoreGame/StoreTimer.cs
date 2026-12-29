@@ -39,6 +39,12 @@ public class StoreTimer : MonoBehaviour
         }
     }
 
+    // 정지 타임 실패 시 사용 (종료 화면 이벤트는 부르지 않음)
+    public void Stop()
+    {
+        IsRunning = false;
+    }
+
     void UpdateText()
     {
         if (timerText != null) timerText.text = Mathf.CeilToInt(Remaining).ToString();
