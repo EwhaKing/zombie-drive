@@ -84,7 +84,7 @@ public class DragPileMinigame : MonoBehaviour, IDragHandler
         rect.anchoredPosition = startPos + new Vector2(Random.Range(-range, range), Random.Range(-range, range));
         rect.sizeDelta = itemSize;
         if (timedRules != null)              // 선반과 같은 아이템별 크기 적용
-            rect.localScale = new Vector3(item.itemScale, item.itemScale, 1f);
+            rect.localScale = new Vector3(item.StoreScale, item.StoreScale, 1f);
 
         Button btn = foodObj.GetComponent<Button>();
         btn.onClick.AddListener(() =>

@@ -173,8 +173,8 @@ public class ShelfLootSpawner : MonoBehaviour
         return item != null;
     }
 
-    // 색, 터치, 3초 소멸 설정 (선반과 더미 공통)
-    public void SetupTimedItem(GameObject obj, ItemData item, bool spoiled)
+    // 색, 터치, 3초 소멸 설정 (선반, 더미, 냉장고 공통)
+    public void SetupTimedItem(GameObject obj, ItemData item, bool spoiled, List<RectTransform> covers = null)
     {
         if (spoiled) obj.GetComponent<Image>().color = spoiledColor;
 
@@ -182,7 +182,7 @@ public class ShelfLootSpawner : MonoBehaviour
         button.onClick.RemoveAllListeners();
         button.onClick.AddListener(() => OnTimedItemClicked(item, spoiled, obj));
 
-        obj.AddComponent<ItemLifetime>().Init(trashPiles, lifetime);
+        obj.AddComponent<ItemLifetime>().Init(covers ?? trashPiles, lifetime);
 
         spawned.RemoveAll(o => o == null);
         if (!spawned.Contains(obj)) spawned.Add(obj);   // 시간 종료 시 함께 삭제
@@ -250,7 +250,7 @@ public class ShelfLootSpawner : MonoBehaviour
                 ItemData item = LootService.PickWeighted(possibleItems);
                 if (item == null) continue;
 
-                float size = itemTargetSize * item.itemScale;
+                float size = itemTargetSize * item.StoreScale;
                 int c = cellOrder[n];
 
                 float cellCenterX = startX + cellW * (c + 0.5f);
@@ -292,7 +292,7 @@ public class ShelfLootSpawner : MonoBehaviour
         {
             rect.sizeDelta = new Vector2(itemTargetSize, itemTargetSize);
         }
-        rect.localScale = new Vector3(item.itemScale, item.itemScale, 1f);
+        rect.localScale = new Vector3(item.StoreScale, item.StoreScale, 1f);
         rect.localRotation = Quaternion.Euler(0f, 0f, angle);
 
         obj.GetComponent<Button>().onClick.AddListener(() => OnItemClicked(item, obj));

@@ -20,3 +20,4 @@ MonoBehaviour:
   itemScale: 0.4
   slotScale: 1
   hungerRestoreAmount: 20
+  storeScale: 1
