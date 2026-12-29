@@ -47,7 +47,7 @@ public class ShelfLootSpawner : MonoBehaviour
     public bool refill = false;                // 끄면: 시작할 때 한 번만 생성
     public float refillInterval = 0.8f;        // 새 아이템이 생기는 간격
     public Color spoiledColor = new Color(0.4f, 0.9f, 0.3f, 1f);
-    public float wrongItemPenalty = 2f;        // 상한 식량을 누르면 깎이는 시간
+    public float wrongItemPenalty = 1f;        // 상한 식량을 누르면 깎이는 시간
 
     private GameObject[] occupied;           // 칸마다 놓인 아이템 (사라지면 null)
     private float cooldown;
