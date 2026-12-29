@@ -17,6 +17,10 @@ public class DragPileMinigame : MonoBehaviour, IDragHandler
     [Header("아이템 UI 크기")]
     public Vector2 itemSize = new Vector2(80f, 80f); 
 
+    [Header("편의점 타이머 모드 (비워두면 기존 방식)")]
+    public ShelfLootSpawner timedRules;   // ShelfArea를 연결
+    public float hideJitter = 20f;        // 더미 중심에서 아이템이 벗어나는 범위
+
     private Vector2 startPos;
     private bool isInitialized = false;
 
@@ -43,10 +47,16 @@ public class DragPileMinigame : MonoBehaviour, IDragHandler
 
         for (int i = 0; i < finalRewardCount; i++)
         {
-            ItemData randomItem = gameManager.GetRandomItem(possibleFoods);
-            if (randomItem != null)
+            if (timedRules != null)
             {
-                SpawnItem(randomItem);
+                // 편의점: 선반과 같은 확률, 드러난 뒤 3초 소멸
+                if (timedRules.TryPickItem(out ItemData picked, out bool spoiled))
+                    timedRules.SetupTimedItem(SpawnItem(picked), picked, spoiled);
+            }
+            else
+            {
+                ItemData randomItem = gameManager.GetRandomItem(possibleFoods);
+                if (randomItem != null) SpawnItem(randomItem);
             }
         }
 
@@ -57,7 +67,7 @@ public class DragPileMinigame : MonoBehaviour, IDragHandler
         }
     }
 
-    void SpawnItem(ItemData item)
+    GameObject SpawnItem(ItemData item)
     {
         Transform parent = (spawnArea != null) ? spawnArea : transform.parent;
 
@@ -70,14 +80,18 @@ public class DragPileMinigame : MonoBehaviour, IDragHandler
 
         RectTransform rect = foodObj.GetComponent<RectTransform>();
         // 더미 아래 범위 안에서 약간 무작위로 배치
-        rect.anchoredPosition = startPos + new Vector2(Random.Range(-50f, 50f), Random.Range(-50f, 50f));
+        float range = (timedRules != null) ? hideJitter : 50f;
+        rect.anchoredPosition = startPos + new Vector2(Random.Range(-range, range), Random.Range(-range, range));
         rect.sizeDelta = itemSize;
+        if (timedRules != null)              // 선반과 같은 아이템별 크기 적용
+            rect.localScale = new Vector3(item.itemScale, item.itemScale, 1f);
 
         Button btn = foodObj.GetComponent<Button>();
         btn.onClick.AddListener(() =>
         {
             if (gameManager.AddToInventory(item)) Destroy(foodObj);
         });
+        return foodObj;
     }
 
     public void OnDrag(PointerEventData eventData)

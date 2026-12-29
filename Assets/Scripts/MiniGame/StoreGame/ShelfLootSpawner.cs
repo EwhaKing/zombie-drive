@@ -37,14 +37,172 @@ public class ShelfLootSpawner : MonoBehaviour
     public float footOffset = 0f;            // +면 선반 위로 띄움, -면 선반 안쪽으로 살짝 파묻음 (그림자/두께 보정용)
     [Range(0f, 1f)] public float tiltFollow = 0f; // 0: 똑바로 세움 / 1: 선반 기울기만큼 같이 기울임
 
+    [Header("편의점 타이머 모드 (Timer를 비워두면 기존처럼 한 번만 생성)")]
+    public StoreTimer timer;
+    public List<RectTransform> trashPiles;   // 치울 수 있는 쓰레기들
+    [Range(0f, 1f)] public float spoiledChance = 0.55f;
+    [Range(0f, 1f)] public float foodChance = 0.30f;   // 나머지는 재료
+    public int maxItems = 11;
+    public float lifetime = 3f;
+    public bool refill = false;                // 끄면: 시작할 때 한 번만 생성
+    public float refillInterval = 0.8f;        // 새 아이템이 생기는 간격
+    public Color spoiledColor = new Color(0.4f, 0.9f, 0.3f, 1f);
+    public float wrongItemPenalty = 2f;        // 상한 식량을 누르면 깎이는 시간
+
+    private GameObject[] occupied;           // 칸마다 놓인 아이템 (사라지면 null)
+    private float cooldown;
+
     private readonly List<GameObject> spawned = new List<GameObject>();
     private bool isInitialized = false;
 
+    void Awake()
+    {
+        if (timer != null) timer.onTimeUp.AddListener(Clear);
+    }
+
     void OnEnable()
     {
+        if (timer != null) return;  // 타이머 모드는 Update에서 생성
         if (isInitialized) return; // 재진입 시 리셋 방지
         Spawn();
         isInitialized = true;
+    }
+
+    // 타이머 모드 + 리필 끔: 씬 시작 때 한꺼번에 생성
+    void Start()
+    {
+        if (timer == null || refill || spawnArea == null) return;
+
+        int cells = Mathf.Max(1, slotsPerShelf);
+        occupied = new GameObject[shelves.Length * cells];
+        int total = 0;
+
+        for (int line = 0; line < shelves.Length; line++)
+        {
+            int count = Mathf.Min(Random.Range(minPerShelf, maxPerShelf + 1), cells);
+
+            List<int> free = new List<int>();
+            for (int c = 0; c < cells; c++) free.Add(line * cells + c);
+
+            for (int n = 0; n < count && total < maxItems; n++)
+            {
+                if (!TryPickItem(out ItemData item, out bool spoiled)) break;
+
+                int pick = Random.Range(0, free.Count);
+                SpawnAt(free[pick], item, spoiled);
+                free.RemoveAt(pick);
+                total++;
+            }
+        }
+    }
+
+    void Update()
+    {
+        if (timer == null || !refill || !timer.IsRunning) return;
+
+        cooldown -= Time.deltaTime;
+        if (cooldown > 0f) return;
+
+        if (TrySpawnOne()) cooldown = refillInterval;
+    }
+
+    // 비어 있는 칸 하나를 골라 아이템 생성
+    bool TrySpawnOne()
+    {
+        if (spawnArea == null) return false;
+
+        int cells = Mathf.Max(1, slotsPerShelf);
+        if (occupied == null) occupied = new GameObject[shelves.Length * cells];
+
+        List<int> empty = new List<int>();
+        int itemCount = 0;
+        for (int line = 0; line < shelves.Length; line++)
+        {
+            int onLine = 0;
+            for (int c = 0; c < cells; c++)
+                if (occupied[line * cells + c] != null) onLine++;
+            itemCount += onLine;
+
+            if (onLine >= maxPerShelf) continue;   // 한 칸에 너무 몰리지 않게
+            for (int c = 0; c < cells; c++)
+                if (occupied[line * cells + c] == null) empty.Add(line * cells + c);
+        }
+        if (itemCount >= maxItems || empty.Count == 0) return false;
+
+        if (!TryPickItem(out ItemData item, out bool spoiled)) return false;
+
+        SpawnAt(empty[Random.Range(0, empty.Count)], item, spoiled);
+        return true;
+    }
+
+    // 지정한 칸에 아이템 하나 놓기
+    void SpawnAt(int slot, ItemData item, bool spoiled)
+    {
+        int cells = Mathf.Max(1, slotsPerShelf);
+        ShelfLine shelf = shelves[slot / cells];
+
+        Rect r = spawnArea.rect;
+        Vector2 a = shelf.left, b = shelf.right;
+        if (a.x > b.x) { Vector2 tmp = a; a = b; b = tmp; }
+
+        float ax = r.xMin + r.width * a.x, bx = r.xMin + r.width * b.x;
+        float ay = r.yMin + r.height * a.y, by = r.yMin + r.height * b.y;
+        float cellW = (bx - ax - sidePadding * 2f) / cells;
+        float x = ax + sidePadding + cellW * (slot % cells + 0.5f);
+        float y = Mathf.Lerp(ay, by, Mathf.InverseLerp(ax, bx, x)) + footOffset;
+        float angle = Mathf.Atan2(by - ay, bx - ax) * Mathf.Rad2Deg * tiltFollow;
+
+        GameObject obj = SpawnItem(item, new Vector2(x, y) - r.center, angle);
+        occupied[slot] = obj;
+
+        SetupTimedItem(obj, item, spoiled);
+    }
+
+    // 확률에 따라 아이템 하나 뽑기 (더미 뒤 아이템도 같이 사용)
+    public bool TryPickItem(out ItemData item, out bool spoiled)
+    {
+        float roll = Random.value;
+        spoiled = roll < spoiledChance;
+        bool isFood = spoiled || roll < spoiledChance + foodChance;
+
+        // Possible Items 목록에서 ItemData의 Category로 식량 / 재료를 나눔
+        ItemCategory wanted = isFood ? ItemCategory.Food : ItemCategory.Material;
+        List<ItemData> candidates = possibleItems.FindAll(i => i != null && i.category == wanted);
+
+        item = LootService.PickWeighted(candidates);
+        return item != null;
+    }
+
+    // 색, 터치, 3초 소멸 설정 (선반과 더미 공통)
+    public void SetupTimedItem(GameObject obj, ItemData item, bool spoiled)
+    {
+        if (spoiled) obj.GetComponent<Image>().color = spoiledColor;
+
+        Button button = obj.GetComponent<Button>();
+        button.onClick.RemoveAllListeners();
+        button.onClick.AddListener(() => OnTimedItemClicked(item, spoiled, obj));
+
+        obj.AddComponent<ItemLifetime>().Init(trashPiles, lifetime);
+
+        spawned.RemoveAll(o => o == null);
+        if (!spawned.Contains(obj)) spawned.Add(obj);   // 시간 종료 시 함께 삭제
+    }
+
+    void OnTimedItemClicked(ItemData item, bool spoiled, GameObject obj)
+    {
+        if (!timer.IsRunning) return;
+
+        if (spoiled)
+        {
+            Destroy(obj);
+            timer.Reduce(wrongItemPenalty);
+            return;
+        }
+
+        LootResult result = LootService.TryAddToInventory(item);
+
+        if (result == LootResult.Success) Destroy(obj);
+        else if (result == LootResult.InventoryFull && LootPopup.Instance != null) LootPopup.Instance.ShowFull();
     }
 
     public void Spawn()
@@ -108,7 +266,7 @@ public class ShelfLootSpawner : MonoBehaviour
         }
     }
 
-    void SpawnItem(ItemData item, Vector2 pos, float angle)
+    GameObject SpawnItem(ItemData item, Vector2 pos, float angle)
     {
         GameObject obj = new GameObject("ShelfItem", typeof(RectTransform), typeof(Image), typeof(Button));
         obj.transform.SetParent(spawnArea, false);
@@ -138,6 +296,7 @@ public class ShelfLootSpawner : MonoBehaviour
         rect.localRotation = Quaternion.Euler(0f, 0f, angle);
 
         obj.GetComponent<Button>().onClick.AddListener(() => OnItemClicked(item, obj));
+        return obj;
     }
 
     void OnItemClicked(ItemData item, GameObject obj)
